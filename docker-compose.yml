@@ -20,7 +20,7 @@ services:
     environment:
       HOP_LOG_LEVEL: ${HOP_LOG_LEVEL:-Basic}
       HOP_PROJECT_FOLDER: /project
-      HOP_PROJECT_NAME: ${HOP_PROJECT_NAME:-samples}
+      HOP_PROJECT_NAME: ${HOP_PROJECT_NAME:-local}
       HOP_ENVIRONMENT_NAME: ${HOP_ENVIRONMENT_NAME:-dev}
       # PostgreSQL credentials reach Hop through this environment config file
       # (rendered from .env by fix-env.sh). Hop does NOT read OS env vars as
@@ -51,7 +51,7 @@ services:
       HOP_SERVER_PASS: ${HOP_SERVER_PASS:-cluster}
       HOP_SERVER_METADATA_FOLDER: /project/metadata
       HOP_PROJECT_FOLDER: /project
-      HOP_PROJECT_NAME: ${HOP_PROJECT_NAME:-samples}
+      HOP_PROJECT_NAME: ${HOP_PROJECT_NAME:-local}
       HOP_ENVIRONMENT_NAME: ${HOP_ENVIRONMENT_NAME:-dev}
       # PostgreSQL credentials reach Hop through this environment config file
       # (rendered from .env by fix-env.sh), not via OS env vars.
@@ -65,11 +65,14 @@ services:
     extra_hosts:
       - "host.docker.internal:host-gateway"
 
-# To connect Hop to a PostgreSQL that runs in ANOTHER compose project via a
-# shared Docker network instead of host.docker.internal, uncomment below and
-# set POSTGRES_HOST to that container/service name in your .env file.
+# Hop reaches PostgreSQL over a shared Docker network: both hop services join the
+# external network the postgres container already lives on (POSTGRES_NETWORK in
+# .env) and connect by its service name (POSTGRES_HOST=postgres). This avoids the
+# host.docker.internal path, which Fedora's firewall blocks by default.
 #
-# networks:
-#   default:
-#     name: shared-postgres-net
-#     external: true
+# Docker Desktop (macOS/Windows) alternative: comment out this whole block and set
+# POSTGRES_HOST=host.docker.internal in .env (the extra_hosts mapping stays).
+networks:
+  default:
+    name: ${POSTGRES_NETWORK:-postgresql-17_default}
+    external: true

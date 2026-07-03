@@ -82,24 +82,30 @@ Then open:
 - **Hop Web GUI** → http://localhost:8080/ui
 - **Hop Server** → http://localhost:8181 (Basic auth, default `cluster` / `cluster`)
 
-The `samples` project and the `dev` environment are registered automatically on
-startup, and the `postgres-dev` database connection is available inside Hop.
+The `local` project (mounted from `projects/samples/`) and the `dev` environment
+are registered automatically on startup, and the `postgres-dev` database connection
+is available inside Hop. **In Hop Web, make sure the active project (top-left
+selector) is `local`** — the image also ships a bundled `samples` project, so don't
+confuse them: your files live under `local`.
 
 ---
 
 ## How the PostgreSQL connection works
 
-PostgreSQL is **not** part of this compose file. Both containers reach the host
-(where the external PostgreSQL runs) through `host.docker.internal`, which this
-compose maps to the host gateway for Linux.
+PostgreSQL is **not** part of this compose file — it runs in a separate Docker
+project. Both hop services **join that project's Docker network** (`POSTGRES_NETWORK`)
+and connect to PostgreSQL by its service name (`POSTGRES_HOST=postgres`). On Linux
+this is the reliable path: the `host.docker.internal` route is usually blocked by
+the host firewall (e.g. firewalld on Fedora).
 
 The database credentials live in **one** place — your `.env`:
 
 ```dotenv
-POSTGRES_HOST=host.docker.internal
+POSTGRES_NETWORK=postgresql-17_default   # docker network ls -> the postgres net
+POSTGRES_HOST=postgres                   # the postgres service/container name
 POSTGRES_PORT=5432
-POSTGRES_DB=hop
-POSTGRES_USER=hop
+POSTGRES_DB=hop_db
+POSTGRES_USER=hop_user
 POSTGRES_PASSWORD=changeme
 ```
 
@@ -115,13 +121,13 @@ references `${POSTGRES_HOST}`, `${POSTGRES_PORT}`, etc. — resolves automatical
 > the DB password it is git-ignored, so `fix-env.sh` regenerates it from `.env`.
 > **Re-run `./fix-env.sh` whenever you change the `POSTGRES_*` values in `.env`.**
 
-### Sharing a Docker network instead
+### Using host.docker.internal instead (Docker Desktop)
 
-If your PostgreSQL runs in another compose project and you prefer to connect over
-a shared Docker network (by container name) instead of `host.docker.internal`,
-uncomment the `networks:` block at the bottom of `docker-compose.yml`, set the
-external network name, and point `POSTGRES_HOST` in `.env` to the postgres
-service/container name.
+On macOS/Windows Docker Desktop you can skip the shared network: comment out the
+`networks:` block at the bottom of `docker-compose.yml`, remove/comment
+`POSTGRES_NETWORK` in `.env`, and set `POSTGRES_HOST=host.docker.internal` (the
+`extra_hosts` mapping is already in place). This does **not** work on Fedora by
+default because firewalld blocks container→host traffic.
 
 ---
 
@@ -139,9 +145,12 @@ docker compose down && docker compose up -d
 docker compose down
 ```
 
-### Adding pipelines & workflows
-Create them from the Hop Web GUI, or drop `.hpl` / `.hwf` files into
-`projects/samples/`. They are mounted live into both containers.
+### Adding pipelines, workflows & data files
+Create pipelines/workflows from the Hop Web GUI, or drop `.hpl` / `.hwf` files into
+`projects/samples/` (the `local` project root). Put **data files** to process under
+`projects/samples/data/` — inside Hop they appear at `/project/data/`, so reference
+them as `${PROJECT_HOME}/data/yourfile.csv`. Everything is mounted live into both
+containers.
 
 ### Running a pipeline on the Hop Server
 Use the Hop Web GUI (**Run → Hop Server**) or the REST API. Point Hop Web at the
@@ -158,17 +167,18 @@ and switch the `hop-web` service to `build:` (instructions inside the file).
 | Variable            | Default                 | Description                              |
 |---------------------|-------------------------|------------------------------------------|
 | `HOP_VERSION`       | `2.18.1`                | Apache Hop image tag                     |
-| `HOP_PROJECT_NAME`  | `samples`               | Hop project registered on startup        |
+| `HOP_PROJECT_NAME`  | `local`                 | Hop project registered on startup (avoid `samples`/`default`) |
 | `HOP_ENVIRONMENT_NAME` | `dev`                | Hop environment name / config file       |
 | `HOP_LOG_LEVEL`     | `Basic`                 | None/Error/Minimal/Basic/Detailed/Debug/Rowlevel |
 | `HOP_WEB_PORT`      | `8080`                  | Host port for Hop Web                    |
 | `HOP_SERVER_PORT`   | `8181`                  | Host port for Hop Server                 |
 | `HOP_SERVER_USER`   | `cluster`               | Hop Server Basic-auth user               |
 | `HOP_SERVER_PASS`   | `cluster`               | Hop Server Basic-auth password           |
-| `POSTGRES_HOST`     | `host.docker.internal`  | External PostgreSQL host                 |
+| `POSTGRES_NETWORK`  | `postgresql-17_default` | External Docker network the postgres container is on |
+| `POSTGRES_HOST`     | `postgres`              | PostgreSQL service/container name on that network |
 | `POSTGRES_PORT`     | `5432`                  | PostgreSQL port                          |
-| `POSTGRES_DB`       | `hop`                   | Database name                            |
-| `POSTGRES_USER`     | `hop`                   | Database user                            |
+| `POSTGRES_DB`       | `hop_db`                | Database name                            |
+| `POSTGRES_USER`     | `hop_user`              | Database user                            |
 | `POSTGRES_PASSWORD` | `changeme`              | Database password                        |
 
 ---
@@ -176,10 +186,17 @@ and switch the `hop-web` service to `build:` (instructions inside the file).
 ## Troubleshooting
 
 - **Hop Web shows a blank page** → make sure you open `/ui` (http://localhost:8080/ui).
-- **Cannot connect to PostgreSQL** → confirm the DB is running and reachable, that
-  `.env` values are correct, and that you re-ran `./fix-env.sh` after editing them.
-  On Linux, `host.docker.internal` requires the `host-gateway` mapping already set
-  in this compose.
+- **I don't see my project / data files** → the active project in Hop Web must be
+  `local`, not the bundled `samples`. The image ships its own `samples` project; if
+  you name yours `samples` it is shadowed and your `/project` mount is ignored.
+- **Cannot connect to PostgreSQL** → check `docker network ls` and confirm
+  `POSTGRES_NETWORK` matches the network the postgres container is on, and
+  `POSTGRES_HOST` matches its service name. Verify reachability:
+  `docker exec hop-web bash -c '(exec 3<>/dev/tcp/postgres/5432) && echo OK'`.
+  Re-run `./fix-env.sh` after editing any `POSTGRES_*` value in `.env`.
+- **Connected but no tables** → Hop does **not** create the schema by itself. Tables
+  appear only when you run a pipeline/workflow that writes to them (e.g. a *Table
+  output* transform, or an *Execute SQL* action with your DDL).
 - **Permission denied on projects/logs** → the mounted folders must be writable by
   the container `hop` user (uid `1000`). If your host user is not uid `1000`, run
   `sudo chown -R 1000:1000 projects metadata config logs`.

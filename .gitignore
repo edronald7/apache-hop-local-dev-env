@@ -30,9 +30,31 @@ audit/
 projects/samples/project-config.json
 projects/**/.DS_Store
 
-# Data files to process (never commit datasets, keep the folder tracked)
-projects/samples/data/*
-!projects/samples/data/.gitkeep
+# -----------------------------------------------------------------------------
+# Data files (never commit datasets or their outputs)
+# -----------------------------------------------------------------------------
+# 1) Everything under any project's data/ folder (keep the folder tracked)
+projects/**/data/*
+!projects/**/data/
+!projects/**/data/.gitkeep
+
+# 2) Any data file anywhere, by extension (compressed, tabular, columnar, etc.)
+*.csv
+*.tsv
+*.csv.gz
+*.gz
+*.gzip
+*.bz2
+*.zip
+*.7z
+*.parquet
+*.avro
+*.orc
+*.xls
+*.xlsx
+*.jsonl
+*.ndjson
+*.dat
 
 # -----------------------------------------------------------------------------
 # OS / editor noise
