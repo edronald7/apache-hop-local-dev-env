@@ -1,0 +1,25 @@
+{
+  "name": "postgres-dev",
+  "pluginId": "POSTGRESQL",
+  "pluginName": "PostgreSQL",
+  "accessType": 0,
+  "hostname": "${POSTGRES_HOST}",
+  "port": "${POSTGRES_PORT}",
+  "databaseName": "${POSTGRES_DB}",
+  "username": "${POSTGRES_USER}",
+  "password": "${POSTGRES_PASSWORD}",
+  "servername": null,
+  "dataTablespace": null,
+  "indexTablespace": null,
+  "manualUrl": "",
+  "attributes": {
+    "SUPPORTS_BOOLEAN_DATA_TYPE": "Y",
+    "SUPPORTS_TIMESTAMP_DATA_TYPE": "Y",
+    "QUOTE_ALL_FIELDS": "N",
+    "FORCE_IDENTIFIERS_TO_LOWERCASE": "N",
+    "FORCE_IDENTIFIERS_TO_UPPERCASE": "N",
+    "PRESERVE_RESERVED_WORD_CASE": "Y",
+    "PREFERRED_SCHEMA_NAME": "public",
+    "SQL_CONNECT": ""
+  }
+}

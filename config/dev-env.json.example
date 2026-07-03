@@ -1,0 +1,29 @@
+{
+  "variables": [
+    {
+      "name": "POSTGRES_HOST",
+      "value": "host.docker.internal",
+      "description": "Hostname of the external PostgreSQL server"
+    },
+    {
+      "name": "POSTGRES_PORT",
+      "value": "5432",
+      "description": "PostgreSQL port"
+    },
+    {
+      "name": "POSTGRES_DB",
+      "value": "hop",
+      "description": "PostgreSQL database name"
+    },
+    {
+      "name": "POSTGRES_USER",
+      "value": "hop",
+      "description": "PostgreSQL user"
+    },
+    {
+      "name": "POSTGRES_PASSWORD",
+      "value": "changeme",
+      "description": "PostgreSQL password"
+    }
+  ]
+}

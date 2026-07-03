@@ -1,0 +1,44 @@
+# -----------------------------------------------------------------------------
+# Secrets & local configuration
+# -----------------------------------------------------------------------------
+.env
+
+# Generated Hop environment config files (rendered by fix-env.sh from .env)
+config/*-env.json
+!config/*-env.json.example
+
+# -----------------------------------------------------------------------------
+# Cloud credentials (never commit)
+# -----------------------------------------------------------------------------
+credentials/**
+!credentials/
+!credentials/**/
+!credentials/**/.gitkeep
+!credentials/README.md
+
+# -----------------------------------------------------------------------------
+# Runtime / logs / audit
+# -----------------------------------------------------------------------------
+logs/*
+!logs/.gitkeep
+audit/
+*.log
+
+# -----------------------------------------------------------------------------
+# Hop project runtime artifacts
+# -----------------------------------------------------------------------------
+projects/samples/project-config.json
+projects/**/.DS_Store
+
+# Data files to process (never commit datasets, keep the folder tracked)
+projects/samples/data/*
+!projects/samples/data/.gitkeep
+
+# -----------------------------------------------------------------------------
+# OS / editor noise
+# -----------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

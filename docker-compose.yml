@@ -1,0 +1,75 @@
+# =============================================================================
+# Apache Hop - Local Development Environment
+# =============================================================================
+# Services:
+#   - hop-web    : Browser-based Hop GUI to design & run pipelines/workflows
+#   - hop-server : Long-lived Hop Server (headless execution / REST API)
+#
+# PostgreSQL is NOT included here. It is expected to run as a standalone
+# service in a separate Docker project (see README) and is reached via
+# `host.docker.internal` (host-gateway mapping added below for Linux).
+# =============================================================================
+
+services:
+  hop-web:
+    image: apache/hop-web:${HOP_VERSION:-2.18.1}
+    container_name: hop-web
+    restart: unless-stopped
+    ports:
+      - "${HOP_WEB_PORT:-8080}:8080"
+    environment:
+      HOP_LOG_LEVEL: ${HOP_LOG_LEVEL:-Basic}
+      HOP_PROJECT_FOLDER: /project
+      HOP_PROJECT_NAME: ${HOP_PROJECT_NAME:-samples}
+      HOP_ENVIRONMENT_NAME: ${HOP_ENVIRONMENT_NAME:-dev}
+      # PostgreSQL credentials reach Hop through this environment config file
+      # (rendered from .env by fix-env.sh). Hop does NOT read OS env vars as
+      # ${...} variables, so passing POSTGRES_* here would have no effect.
+      HOP_ENVIRONMENT_CONFIG_FILE_NAME_PATHS: /config/${HOP_ENVIRONMENT_NAME:-dev}-env.json
+    volumes:
+      - ./projects/samples:/project
+      - ./config:/config
+      - ./metadata:/project/metadata
+      - ./credentials:/credentials:ro
+    extra_hosts:
+      # Lets the container reach the host (where the external PostgreSQL lives)
+      - "host.docker.internal:host-gateway"
+
+  hop-server:
+    image: apache/hop:${HOP_VERSION:-2.18.1}
+    container_name: hop-server
+    restart: unless-stopped
+    ports:
+      - "${HOP_SERVER_PORT:-8181}:8181"
+    environment:
+      HOP_LOG_LEVEL: ${HOP_LOG_LEVEL:-Basic}
+      # Start a long-lived Hop Server instead of running a single file
+      HOP_SERVER_HOSTNAME: 0.0.0.0
+      HOP_SERVER_PORT: 8181
+      HOP_SERVER_SHUTDOWNPORT: 8179
+      HOP_SERVER_USER: ${HOP_SERVER_USER:-cluster}
+      HOP_SERVER_PASS: ${HOP_SERVER_PASS:-cluster}
+      HOP_SERVER_METADATA_FOLDER: /project/metadata
+      HOP_PROJECT_FOLDER: /project
+      HOP_PROJECT_NAME: ${HOP_PROJECT_NAME:-samples}
+      HOP_ENVIRONMENT_NAME: ${HOP_ENVIRONMENT_NAME:-dev}
+      # PostgreSQL credentials reach Hop through this environment config file
+      # (rendered from .env by fix-env.sh), not via OS env vars.
+      HOP_ENVIRONMENT_CONFIG_FILE_NAME_PATHS: /config/${HOP_ENVIRONMENT_NAME:-dev}-env.json
+    volumes:
+      - ./projects/samples:/project
+      - ./config:/config
+      - ./metadata:/project/metadata
+      - ./logs:/logs
+      - ./credentials:/credentials:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+# To connect Hop to a PostgreSQL that runs in ANOTHER compose project via a
+# shared Docker network instead of host.docker.internal, uncomment below and
+# set POSTGRES_HOST to that container/service name in your .env file.
+#
+# networks:
+#   default:
+#     name: shared-postgres-net
+#     external: true
